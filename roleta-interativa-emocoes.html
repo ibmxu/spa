@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roleta de Emoções</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #E5B959;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: clamp(20px, 5vw, 50px);
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(circle, #C46340 8px, transparent 8px),
+                radial-gradient(circle, #5A886B 8px, transparent 8px),
+                radial-gradient(circle, #8B5E9E 8px, transparent 8px),
+                radial-gradient(circle, #A67C52 8px, transparent 8px);
+            background-size: 200px 200px, 250px 250px, 180px 180px, 220px 220px;
+            background-position: 0 0, 100px 100px, 50px 150px, 150px 50px;
+            opacity: 0.4;
+            z-index: 0;
+        }
+
+        .main-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(30px, 6vw, 60px);
+        }
+
+        h1 {
+            color: rgb(90, 67, 106);
+            text-align: center;
+            font-size: clamp(2rem, 6vw, 3.5rem);
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.15);
+            padding: clamp(10px, 3vw, 20px);
+            word-wrap: break-word;
+            margin-bottom: clamp(10px, 2vw, 20px);
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(30px, 5vw, 50px);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: min(80vw, 450px);
+            height: min(80vw, 450px);
+            max-width: 450px;
+            max-height: 450px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: clamp(20px, 4vw, 40px) auto;
+        }
+
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: clamp(10px, 2.5vw, 15px) solid #5A886B;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.35);
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            display: block;
+        }
+
+        .pointer {
+            position: absolute;
+            top: clamp(-30px, -5vw, -35px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: clamp(18px, 3.5vw, 25px) solid transparent;
+            border-right: clamp(18px, 3.5vw, 25px) solid transparent;
+            border-top: clamp(35px, 6vw, 50px) solid rgb(90, 67, 106);
+            filter: drop-shadow(0 5px 8px rgba(0,0,0,0.4));
+            z-index: 10;
+        }
+
+        .center-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: clamp(50px, 10vw, 70px);
+            height: clamp(50px, 10vw, 70px);
+            background: #3A4B4A;
+            border-radius: 50%;
+            border: clamp(3px, 0.8vw, 4px) solid #2C3838;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+            z-index: 5;
+        }
+
+        .center-circle::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: clamp(20px, 4vw, 30px);
+            height: clamp(20px, 4vw, 30px);
+            background: #222;
+            border-radius: 50%;
+            box-shadow: inset 0 3px 8px rgba(0,0,0,0.6);
+        }
+
+        button {
+            padding: clamp(15px, 3vw, 20px) clamp(40px, 7vw, 60px);
+            font-size: clamp(1.2rem, 3vw, 1.5rem);
+            font-weight: bold;
+            color: white;
+            background: rgb(90, 67, 106);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+            transition: all 0.3s;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            width: auto;
+            min-width: clamp(200px, 50vw, 280px);
+            max-width: 100%;
+            margin: clamp(10px, 2vw, 20px) 0;
+        }
+
+        button:hover:not(:disabled) {
+            background: rgb(70, 47, 86);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: rgb(150, 150, 150);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            padding: 8px 15px;
+            background: #F5E6D3;
+            border: 2px solid #5A886B;
+            border-radius: 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            text-align: center;
+            min-height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: auto;
+            max-width: 200px;
+            margin: 0 auto;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .result.show {
+            opacity: 1;
+        }
+
+        .result h2 {
+            color: rgb(90, 67, 106);
+            font-size: 0.95rem;
+            font-weight: 600;
+            animation: fadeIn 0.5s;
+            word-wrap: break-word;
+            padding: 0;
+            margin: 0;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s;
+            padding: clamp(20px, 5vw, 30px);
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #F5E6D3;
+            padding: clamp(35px, 6vw, 60px);
+            border: clamp(4px, 0.8vw, 6px) solid #5A886B;
+            border-radius: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.5);
+            text-align: center;
+            animation: slideIn 0.4s;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            color: rgb(90, 67, 106);
+            margin-bottom: clamp(20px, 4vw, 30px);
+            font-size: clamp(1.6rem, 5vw, 2.3rem);
+            word-wrap: break-word;
+            padding: 0 10px;
+        }
+
+        .modal-content p {
+            color: #333;
+            font-size: clamp(1.1rem, 3vw, 1.4rem);
+            line-height: 1.7;
+            margin-bottom: clamp(30px, 5vw, 40px);
+            word-wrap: break-word;
+            padding: 0 10px;
+        }
+
+        .modal-content button {
+            padding: clamp(12px, 2.5vw, 15px) clamp(30px, 5vw, 45px);
+            font-size: clamp(1.1rem, 2.5vw, 1.3rem);
+            min-width: clamp(160px, 40vw, 200px);
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 25px 15px;
+            }
+
+            .main-wrapper {
+                gap: 30px;
+            }
+
+            .wheel-container {
+                width: min(75vw, 350px);
+                height: min(75vw, 350px);
+                margin: 25px auto;
+            }
+
+            .container {
+                gap: 35px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 20px 12px;
+            }
+
+            .main-wrapper {
+                gap: 25px;
+            }
+
+            .wheel-container {
+                width: min(70vw, 300px);
+                height: min(70vw, 300px);
+                margin: 20px auto;
+            }
+
+            .container {
+                gap: 30px;
+            }
+
+            button {
+                min-width: 200px;
+            }
+
+            .result h2 {
+                font-size: 0.85rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .wheel-container {
+                width: min(68vw, 260px);
+                height: min(68vw, 260px);
+            }
+
+            button {
+                min-width: 180px;
+                font-size: 1.1rem;
+            }
+        }
+
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .wheel-container {
+                width: min(60vw, 420px);
+                height: min(60vw, 420px);
+            }
+        }
+
+        @media (min-width: 1025px) {
+            .container {
+                gap: 50px;
+            }
+
+            .wheel-container {
+                margin: 40px auto;
+            }
+        }
+
+        @media (max-height: 700px) and (orientation: landscape) {
+            body {
+                min-height: auto;
+                padding: 15px;
+            }
+
+            .main-wrapper {
+                gap: 20px;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+                margin-bottom: 10px;
+            }
+
+            .wheel-container {
+                width: min(45vh, 280px);
+                height: min(45vh, 280px);
+                margin: 15px auto;
+            }
+
+            .container {
+                gap: 20px;
+            }
+
+            .result {
+                min-height: 30px;
+                padding: 6px 12px;
+            }
+
+            .result h2 {
+                font-size: 0.8rem;
+            }
+
+            button {
+                padding: 12px 35px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <h1>🎡 Roleta de Emoções</h1>
+        
+        <div class="container">
+            <div class="wheel-container">
+                <div class="pointer"></div>
+                <canvas id="wheel"></canvas>
+                <div class="center-circle"></div>
+            </div>
+            
+            <button id="spinBtn">Girar Roleta</button>
+            
+            <div class="result" id="result"></div>	
+        </div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <h2 id="modalEmotion"></h2>
+            <p id="modalQuestion"></p>
+            <button id="closeModal">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        const emotions = [
+            { name: 'ALEGRIA', color: 'rgb(224, 180, 0)' },
+            { name: 'MEDO', color: 'rgb(82, 0, 117)' },
+            { name: 'RAIVA', color: 'rgb(169,24,52)' },
+            { name: 'TRISTEZA', color: 'rgb(0,0,255)' },
+            { name: 'NOJO', color: 'rgb(0,128,0)' }
+        ];
+
+        const questions = {
+            'RAIVA': [
+                'Quando você sente raiva, ela aparece primeiro como estresse no corpo ou como ansiedade nos pensamentos?',
+                'Que situações deixam você inseguro antes da raiva aparecer? O que desencadeia essa reação?',
+                'Como suas expectativas sobre o comportamento de outras pessoas alimentam a raiva?',
+                'Em que momentos você percebe que a raiva pode ser transformada em um sentimento (algo pensado e consciente) e não só uma explosão automática?',
+                'Como o desenvolvimento cognitivo da sua idade ajuda você a refletir antes de reagir impulsivamente?'
+            ],
+            'MEDO': [
+                'Quando você sente medo na escola, isso costuma aparecer mais como ansiedade (pensamentos acelerados) ou estresse (tensão corporal)? Como percebe essa diferença em você?',
+                'Conte um momento em que o medo gerou insegurança para tomar uma decisão importante. O que mais pesou: o perigo real ou o que você imaginou que poderia acontecer?',
+                'Quando o medo surge, que tipo de expectativa negativa você costuma criar na sua mente?',
+                'O que geralmente ajuda você a transformar o medo em um sentimento mais consciente? (Ex.: conversar, pensar, pedir ajuda – referência à mediação vygotskiana).',
+                'No seu processo de amadurecimento, como o pensamento mais lógico (Piaget: operações formais) ajuda você a avaliar se o medo é real ou interpretado?'
+            ],
+            'ALEGRIA': [
+                'Quando você sente alegria, costuma criar expectativas futuras que aumentam a ansiedade positiva? Como isso afeta suas decisões?',
+                'A alegria já fez você se sentir inseguro por medo de "não dar certo depois"? Como reconhece isso?',
+                'Que situações na escola geram alegria, mas também estresse (por responsabilidade, provas, apresentações)?',
+                'Como você transforma a emoção automática de alegria em um sentimento mais estável e consciente?',
+                'Como sua capacidade atual de pensamento lógico (Piaget) ajuda você a equilibrar alegria e responsabilidade?'
+            ],
+            'TRISTEZA': [
+                'Quando você sente tristeza, ela vem acompanhada mais de insegurança (dúvidas) ou medo (perder algo/alguém)?',
+                'Que expectativas frustradas mais costumam desencadear sua tristeza?',
+                'A tristeza já apareceu como estresse físico? Como você percebe esse efeito no corpo?',
+                'O que ajuda você a transformar a tristeza em um sentimento analisável – algo que pode ser colocado em palavras (mediação e linguagem – Vygotsky)?',
+                'Como você usa seu pensamento abstrato (Piaget) para entender a causa da tristeza e não apenas senti-la?'
+            ],
+            'NOJO': [
+                'Em que situações o nojo aparece junto com ansiedade (por antecipar algo desagradável)?',
+                'Você já sentiu nojo associado à insegurança sobre pessoas, ambientes ou situações sociais? Explique.',
+                'O nojo já foi amplificado por expectativas negativas que você criou antes do acontecimento?',
+                'Como o nojo muda quando você consegue transformar a emoção em um sentimento consciente – entendendo "por que isso me afeta"?',
+                'Seu pensamento atual mais abstrato (Piaget) ajuda você a perceber quando o nojo é biológico e quando é influenciado por fatores culturais (Vygotsky)?'
+            ]
+        };
+
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const resultDiv = document.getElementById('result');
+        const modal = document.getElementById('modal');
+        const modalEmotion = document.getElementById('modalEmotion');
+        const modalQuestion = document.getElementById('modalQuestion');
+        const closeModal = document.getElementById('closeModal');
+
+        let currentRotation = 0;
+        let isSpinning = false;
+
+        function resizeCanvas() {
+            const container = document.querySelector('.wheel-container');
+            const size = container.offsetWidth;
+            canvas.width = size;
+            canvas.height = size;
+            drawWheel();
+        }
+
+        window.addEventListener('load', resizeCanvas);
+        window.addEventListener('resize', resizeCanvas);
+
+        closeModal.addEventListener('click', () => {
+            modal.classList.remove('show');
+        });
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('show');
+            }
+        });
+
+        function drawWheel() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2 - 10;
+            const sliceAngle = (2 * Math.PI) / emotions.length;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            emotions.forEach((emotion, index) => {
+                const startAngle = index * sliceAngle - Math.PI / 2;
+                const endAngle = startAngle + sliceAngle;
+
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = emotion.color;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(startAngle + sliceAngle / 2);
+                ctx.textAlign = 'center';
+                ctx.fillStyle = emotion.color === 'rgb(229, 185, 89)' || emotion.color === 'rgb(185, 174, 155)' ? '#333' : 'white';
+                
+                const fontSize = Math.max(12, canvas.width / 22);
+                ctx.font = `bold ${fontSize}px Arial`;
+                ctx.fillText(emotion.name, radius * 0.65, fontSize / 4);
+                ctx.restore();
+            });
+        }
+
+        function spinWheel() {
+            if (isSpinning) return;
+            
+            isSpinning = true;
+            spinBtn.disabled = true;
+            resultDiv.innerHTML = '';
+            resultDiv.classList.remove('show');
+
+            const spins = 5 + Math.random() * 3;
+            const extraDegrees = Math.random() * 360;
+            const totalRotation = spins * 360 + extraDegrees;
+            
+            currentRotation += totalRotation;
+            canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                const normalizedRotation = currentRotation % 360;
+                const sliceAngle = 360 / emotions.length;
+                
+                const selectedIndex = Math.floor((360 - (normalizedRotation % 360)) / sliceAngle) % emotions.length;
+                const selectedEmotion = emotions[selectedIndex];
+
+                resultDiv.innerHTML = `<h2>${selectedEmotion.name}</h2>`;
+                resultDiv.classList.add('show');
+                
+                const emotionQuestions = questions[selectedEmotion.name];
+                const randomQuestion = emotionQuestions[Math.floor(Math.random() * emotionQuestions.length)];
+                
+                modalEmotion.textContent = selectedEmotion.name;
+                modalQuestion.textContent = randomQuestion;
+                modal.classList.add('show');
+                
+                isSpinning = false;
+                spinBtn.disabled = false;
+            }, 4000);
+        }
+
+        drawWheel();
+        spinBtn.addEventListener('click', spinWheel);
+    </script>
+</body>
+</html>
